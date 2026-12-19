@@ -1,0 +1,10 @@
+{
+  "venvPath": "ai-service",
+  "venv": ".venv",
+  "pythonPath": "ai-service/.venv/Scripts/python.exe",
+  "extraPaths": [
+    "ai-service",
+    "ai-service/.venv/Lib/site-packages",
+    "ai-service/venv/Lib/site-packages"
+  ]
+}

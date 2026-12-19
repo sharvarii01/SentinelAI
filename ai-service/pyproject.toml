@@ -1,0 +1,14 @@
+[tool.pyright]
+venvPath = "."
+venv = ".venv"
+pythonVersion = "3.14"
+extraPaths = [
+    ".",
+    ".venv/Lib/site-packages",
+    "venv/Lib/site-packages"
+]
+
+[tool.mypy]
+python_version = "3.14"
+mypy_path = ".venv/Lib/site-packages:venv/Lib/site-packages"
+ignore_missing_imports = false

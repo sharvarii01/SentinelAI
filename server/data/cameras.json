@@ -1,0 +1,26 @@
+[
+  {
+    "id": "CAM001",
+    "name": "Entrance Gate",
+    "location": "Gate A",
+    "video": "entrance.mp4"
+  },
+  {
+    "id": "CAM002",
+    "name": "Platform 1",
+    "location": "Platform 1",
+    "video": "platform1.mp4"
+  },
+  {
+    "id": "CAM003",
+    "name": "Main Station",
+    "location": "Concourse",
+    "video": "main station.mp4"
+  },
+  {
+    "id": "CAM004",
+    "name": "Platform 2",
+    "location": "Platform 2",
+    "video": "platform2.mp4"
+  }
+]

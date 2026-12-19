@@ -1,0 +1,74 @@
+version: '3.9'
+
+services:
+  # ─── PostgreSQL ─────────────────────────────────────────────────────────────
+  postgres:
+    image: postgres:16-alpine
+    container_name: sentinelai-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-sentinelai}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-sentinelai_password}
+      POSTGRES_DB: ${POSTGRES_DB:-sentinelai}
+    ports:
+      - '5432:5432'
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - sentinelai-network
+
+  # ─── Backend (Node.js / Express) ────────────────────────────────────────────
+  server:
+    build:
+      context: ./server
+      dockerfile: Dockerfile
+    container_name: sentinelai-server
+    restart: unless-stopped
+    environment:
+      NODE_ENV: ${NODE_ENV:-development}
+      DATABASE_URL: postgresql://${POSTGRES_USER:-sentinelai}:${POSTGRES_PASSWORD:-sentinelai_password}@postgres:5432/${POSTGRES_DB:-sentinelai}
+    ports:
+      - '${SERVER_PORT:-5000}:5000'
+    depends_on:
+      - postgres
+    volumes:
+      - ./server:/app
+      - /app/node_modules
+    networks:
+      - sentinelai-network
+
+  # ─── AI Service (Python / FastAPI) ──────────────────────────────────────────
+  ai-service:
+    build:
+      context: ./ai-service
+      dockerfile: Dockerfile
+    container_name: sentinelai-ai
+    restart: unless-stopped
+    ports:
+      - '${AI_PORT:-8000}:8000'
+    volumes:
+      - ./ai-service:/app
+      - ./ai-service/weights:/app/weights
+    networks:
+      - sentinelai-network
+
+  # ─── Frontend (React / Vite) ─────────────────────────────────────────────────
+  client:
+    build:
+      context: ./client
+      dockerfile: Dockerfile
+    container_name: sentinelai-client
+    restart: unless-stopped
+    ports:
+      - '${CLIENT_PORT:-3000}:80'
+    depends_on:
+      - server
+    networks:
+      - sentinelai-network
+
+volumes:
+  postgres_data:
+
+networks:
+  sentinelai-network:
+    driver: bridge

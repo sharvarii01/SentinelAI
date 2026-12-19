@@ -1,0 +1,282 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id           String   @id @default(uuid())
+  operatorId   String   @unique
+  name         String
+  role         String   @default("OPERATOR")
+  email        String?
+  passwordHash String?
+  shift        String   @default("Morning")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model Station {
+  id             String        @id @default(uuid())
+  name           String        @default("New Delhi Central")
+  code           String        @unique @default("NDLS")
+  division       String        @default("Northern Railway / Delhi Division")
+  zone           String        @default("Northern Zone")
+  socStatus      String        @default("NORMAL")
+  currentShift   String        @default("Shift 02 · 14:00 - 22:00")
+  shiftCommander String        @default("Commander R. K. Sharma (SOC-Lead)")
+  activeOfficers Int           @default(18)
+  securityLevel  String        @default("ALPHA-II SECURE")
+  weather        String        @default("32°C · Clear Sky · 64% Humidity")
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+  cameras        Camera[]
+  crowdMetrics   CrowdMetric[]
+  incidents      Incident[]
+  shifts         Shift[]
+  staff          StaffMember[]
+}
+
+model Camera {
+  id                String          @id
+  code              String          @unique
+  name              String
+  location          String
+  zone              String
+  status            CameraStatus    @default(ONLINE)
+  fps               Int             @default(30)
+  resolution        String          @default("1080p @ 30 FPS")
+  latency           Int             @default(16)
+  streamUrl         String          @default("/api/cameras/cam-01/stream")
+  streamProtocol    String          @default("RTSP / H.264")
+  bitrate           String          @default("4.2 Mbps")
+  isRecording       Boolean         @default(true)
+  aiModel           String          @default("YOLOv8x + ByteTrack v2.1")
+  peopleCount       Int             @default(0)
+  backpackCount     Int             @default(0)
+  handbagCount      Int             @default(0)
+  suitcaseCount     Int             @default(0)
+  baggageCount      Int             @default(0)
+  activeAlertsCount Int             @default(0)
+  videoFile         String?
+  lastFrameAt       DateTime?
+  processingStartedAt DateTime?
+  lastTelemetryAt   DateTime?
+  stationId         String?
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+  alerts            Alert[]
+  station           Station?        @relation(fields: [stationId], references: [id])
+  health            CameraHealth?
+  incidents         Incident[]
+  timelineEvents    TimelineEvent[]
+}
+
+model CameraHealth {
+  id                String           @id @default(uuid())
+  cameraId          String           @unique
+  healthPercentage  Float            @default(98.5)
+  fps               Int              @default(30)
+  latencyMs         Int              @default(16)
+  connectionStatus  ConnectionStatus @default(STABLE)
+  streamProtocol    String           @default("RTSP / H.264")
+  uptime            String           @default("99.8%")
+  bitrate           String           @default("4.2 Mbps")
+  storageStatus     String           @default("Normal")
+  maintenanceStatus String           @default("Optimal")
+  lastChecked       DateTime         @default(now())
+  camera            Camera           @relation(fields: [cameraId], references: [id], onDelete: Cascade)
+}
+
+model Incident {
+  id                String           @id @default(uuid())
+  incidentCode      String           @unique
+  eventTitle        String
+  category          String
+  severity          IncidentSeverity @default(MEDIUM)
+  status            IncidentStatus   @default(ACTIVE)
+  detectionTime     DateTime         @default(now())
+  duration          String           @default("04m 18s")
+  confidence        Float            @default(95.0)
+  detectionType     String           @default("Restricted Area Intrusion Vector")
+  detectionSource   String           @default("SentinelAI Neural Edge Node")
+  cameraId          String?
+  stationId         String?
+  assignedOfficer   String?
+  officerStatus     String?
+  dispatchTime      String?
+  arrivalTime       String?
+  responseDuration  String?
+  resolutionStatus  String?
+  actionTaken       String?
+  resolutionNote    String?
+  resolvedBy        String?
+  resolutionTime    String?
+  createdAt         DateTime         @default(now())
+  updatedAt         DateTime         @updatedAt
+  groqStatus        String?          @default("UNAVAILABLE")
+  operatorGuidance  String?
+  recommendedAction String?
+  summary           String?
+  threatAssessment  String?
+  alert             Alert?
+  camera            Camera?          @relation(fields: [cameraId], references: [id])
+  station           Station?         @relation(fields: [stationId], references: [id])
+  timelineEvents    TimelineEvent[]
+}
+
+model Alert {
+  id              String           @id @default(uuid())
+  alertCode       String           @unique
+  eventTitle      String
+  category        String
+  severity        IncidentSeverity @default(MEDIUM)
+  status          AlertStatus      @default(ACTIVE)
+  confidence      Float            @default(95.0)
+  message         String?
+  timestamp       DateTime         @default(now())
+  cameraId        String?
+  incidentId      String?          @unique
+  assignedOfficer String?
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+  camera          Camera?          @relation(fields: [cameraId], references: [id])
+  incident        Incident?        @relation(fields: [incidentId], references: [id], onDelete: Cascade)
+}
+
+model TimelineEvent {
+  id          String    @id @default(uuid())
+  time        String
+  description String
+  actor       String?
+  type        String?
+  incidentId  String?
+  cameraId    String?
+  createdAt   DateTime  @default(now())
+  camera      Camera?   @relation(fields: [cameraId], references: [id])
+  incident    Incident? @relation(fields: [incidentId], references: [id], onDelete: Cascade)
+}
+
+model CrowdMetric {
+  id          String   @id @default(uuid())
+  timestamp   DateTime @default(now())
+  timeLabel   String
+  peopleCount Int      @default(0)
+  platform1   Int      @default(0)
+  platform2   Int      @default(0)
+  platform3   Int      @default(0)
+  platform4   Int      @default(0)
+  platform5   Int      @default(0)
+  platform6   Int      @default(0)
+  concourse   Int      @default(0)
+  waitingHall Int      @default(0)
+  suitcaseCount Int    @default(0)
+  handbagCount  Int    @default(0)
+  backpackCount Int    @default(0)
+  totalPeople   Int    @default(0)
+  threshold   Int      @default(200)
+  avgDensity  Float    @default(45.0)
+  stationId   String?
+  createdAt   DateTime @default(now())
+  station     Station? @relation(fields: [stationId], references: [id])
+}
+
+model StaffMember {
+  id           String   @id @default(uuid())
+  badgeNumber  String   @unique
+  name         String
+  rank         String
+  role         String
+  department   String   @default("Railway Protection Force")
+  zone         String   @default("Platform 1-4")
+  status       String   @default("On Duty")
+  currentShift String   @default("Shift 02")
+  contact      String?
+  stationId    String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  station      Station? @relation(fields: [stationId], references: [id])
+}
+
+model Shift {
+  id             String   @id @default(uuid())
+  shiftName      String
+  shiftTiming    String
+  commander      String
+  activeOfficers Int      @default(18)
+  status         String   @default("Active")
+  notes          String?
+  checklist      String?
+  stationId      String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  station        Station? @relation(fields: [stationId], references: [id])
+}
+
+model Report {
+  id            String       @id @default(uuid())
+  reportNumber  String       @unique
+  name          String
+  type          String
+  dateRange     String       @default("Today")
+  period        String       @default("08 Aug 2026")
+  status        String       @default("Ready")
+  stationName   String       @default("New Delhi Central (NDLS)")
+  division      String       @default("Northern Railway / Delhi Division")
+  author        String       @default("Commandant R. K. Sharma (SOC Lead)")
+  summaryKPIs   String?
+  dataSnapshot  String?
+  incidentCount Int          @default(0)
+  generatedAt   DateTime     @default(now())
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+  items         ReportItem[]
+}
+
+model ReportItem {
+  id          String   @id @default(uuid())
+  reportId    String
+  category    String
+  title       String
+  details     String?
+  metricValue String?
+  createdAt   DateTime @default(now())
+  report      Report   @relation(fields: [reportId], references: [id], onDelete: Cascade)
+}
+
+enum IncidentSeverity {
+  CRITICAL
+  HIGH
+  MEDIUM
+  LOW
+}
+
+enum IncidentStatus {
+  ACTIVE
+  INVESTIGATING
+  RESOLVED
+}
+
+enum CameraStatus {
+  ONLINE
+  OFFLINE
+  DEGRADED
+  MAINTENANCE
+  PROCESSING
+  STOPPED
+}
+
+enum AlertStatus {
+  ACTIVE
+  ACKNOWLEDGED
+  INVESTIGATING
+  RESOLVED
+}
+
+enum ConnectionStatus {
+  STABLE
+  DEGRADED
+  OFFLINE
+}
